@@ -194,6 +194,62 @@ test('home and content pages have no serious/critical a11y violations', async ({
   }
 });
 
+// WCAG 2 overstates the contrast of mid grays on dark backgrounds, so axe passes
+// text that is hard to read (#44). APCA models this better: Lc 60 is its minimum
+// for content text. https://git.apcacontrast.com/documentation/WhyAPCA
+test('muted text in dark mode reaches APCA Lc 60', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const [path, selectors] of [
+    ['/', ['.card .body p', '.hero .tagline']],
+    ['/guides/', ['.nbr-guide-card__copy p', '.nbr-guide-card__meta span']],
+    [
+      '/guides/authoring-content/',
+      [
+        '.sidebar-content .group-label .large',
+        '.sidebar-content a:not([aria-current]) span',
+        '#starlight__on-this-page',
+        '.nbr-page-meta span',
+      ],
+    ],
+  ] as const) {
+    await page.goto(path);
+    for (const selector of selectors) {
+      const lc = await page
+        .locator(selector)
+        .first()
+        .evaluate((el) => {
+          const ctx = document.createElement('canvas').getContext('2d');
+          if (!ctx) return 0;
+          // Paint every ancestor background, then the text color, so the canvas
+          // resolves oklch and transparency to sRGB.
+          const layers: string[] = [];
+          for (let n: Element | null = el; n; n = n.parentElement) {
+            layers.unshift(getComputedStyle(n).backgroundColor);
+          }
+          const luminance = (colors: string[]) => {
+            for (const color of colors) {
+              ctx.fillStyle = color;
+              ctx.fillRect(0, 0, 1, 1);
+            }
+            const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+            const y =
+              0.2126729 * (r / 255) ** 2.4 +
+              0.7151522 * (g / 255) ** 2.4 +
+              0.072175 * (b / 255) ** 2.4;
+            // biome-ignore lint/suspicious/noApproximativeNumericConstant: APCA constant, not √2
+            return y < 0.022 ? y + (0.022 - y) ** 1.414 : y;
+          };
+          const bg = luminance(layers);
+          const text = luminance([getComputedStyle(el).color]);
+          // APCA 0.1.9, light text on a dark background.
+          return (text ** 0.62 - bg ** 0.65) * 114 - 2.7;
+        });
+      expect(lc, `${path} ${selector}`).toBeGreaterThanOrEqual(60);
+    }
+  }
+});
+
 // Nothing in the suite asserted computed type before this: build.test.ts greps class
 // names and token mappings, and axe checks contrast. A 13px TOC entry where the design
 // binds 14px therefore passed every gate. Size and weight only, never colour — Chromium
