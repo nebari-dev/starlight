@@ -28,6 +28,38 @@ test('theme toggle switches data-theme between light and dark', async ({
   expect(accent.length).toBeGreaterThan(0);
 });
 
+test('the header theme toggle is reachable on mobile only when there is no sidebar', async ({
+  page,
+}) => {
+  const html = page.locator('html');
+  const toggle = page.locator(`header.header ${THEME_TOGGLE}`);
+
+  for (const width of [320, 375, 799]) {
+    await page.setViewportSize({ width, height: 800 });
+
+    // Splash pages have no drawer, so the header has to carry the toggle.
+    await page.goto('/');
+    await expect(page.locator('.sl-menu-button')).toHaveCount(0);
+    await expect(toggle, `${width}px splash`).toBeVisible();
+    await expect(page.locator('header.header .social-icons')).toBeHidden();
+    const pageWidth = await html.evaluate((el) => el.scrollWidth);
+    expect(pageWidth, `${width}px splash overflow`).toBe(width);
+
+    await html.evaluate((el) => el.setAttribute('data-theme', 'light'));
+    await toggle.click();
+    await expect(html).toHaveAttribute('data-theme', 'dark');
+
+    // Docs pages keep it in the drawer.
+    await page.goto('/getting-started/installation/');
+    await expect(toggle, `${width}px docs page`).toBeHidden();
+  }
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await expect(toggle).toBeVisible();
+  await expect(page.locator('header.header .social-icons')).toBeVisible();
+});
+
 test('light-mode accent is the Nebari magenta, not Starlight default blue', async ({
   page,
 }) => {
