@@ -152,6 +152,22 @@ div.header site-search button[data-open-modal] > kbd {
   display: none;
 }
 
+/* Below 50rem Starlight hides the header controls and moves them into the
+ * sidebar drawer. Pages without a sidebar (splash) have no drawer, so keep the
+ * theme toggle in the header there. `screen` leaves Starlight's print:hidden
+ * on this group intact. */
+@media screen and (width < 50rem) {
+  :root:not([data-has-sidebar]) div.header .right-group {
+    display: flex;
+  }
+  :root:not([data-has-sidebar])
+    div.header
+    .right-group
+    > :not(starlight-theme-select) {
+    display: none;
+  }
+}
+
 /* ── Sidebar navigation ──────────────────────────────────────────────────
  * Sentence-case group headings, rounded links with a neutral hover fill, and a
  * left accent bar plus a subtle fill on the active page, replacing Starlight's
