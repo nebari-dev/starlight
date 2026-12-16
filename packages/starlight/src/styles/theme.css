@@ -126,6 +126,16 @@
   --sl-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35), 0 2px 8px rgb(0 0 0 / 0.35);
   --sl-shadow-md: 0 6px 24px rgb(0 0 0 / 0.45), 0 1px 3px rgb(0 0 0 / 0.4);
 
+  /* The vendored dark grays pass WCAG AA but are hard to read in practice (#44).
+     Lift both so muted text clears APCA Lc 60 on the card surface, keeping the
+     strong variant a step brighter. Drop these once nebari-design catches up. */
+  --nbr-muted-foreground: color-mix(
+    in oklab,
+    var(--nbr-zinc-200),
+    var(--nbr-zinc-300)
+  );
+  --nbr-muted-foreground-strong: var(--nbr-zinc-200);
+
   --sl-color-gray-3: var(--nbr-muted-foreground-strong);
   --sl-color-text-accent: var(--sl-color-accent-high);
 
