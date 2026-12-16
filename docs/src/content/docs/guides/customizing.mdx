@@ -64,6 +64,41 @@ Set light and dark values separately. The theme defines tokens under both
 `:root` alone can lose the CSS cascade in light mode.
 :::
 
+## Change or remove the Copy page button
+
+Every docs page has a copy icon button beside its title. It copies the page's
+Markdown source, which is handy for pasting into an LLM. The theme
+publishes that source next to each page: `/guides/customizing/` is also at
+`/guides/customizing.md`.
+
+:::caution
+The file is published exactly as you wrote it, including frontmatter, `import`
+lines, and comments. Drafts are left out of production builds.
+:::
+
+To turn off both the button and the `.md` files:
+
+```js title="astro.config.mjs" {2}
+starlight({
+  plugins: [nebari({ copyPage: false })],
+});
+```
+
+To keep the files but render your own button, set `components.CopyPage`. Your
+component receives the Markdown URL as a `src` prop:
+
+```js title="astro.config.mjs" {4}
+starlight({
+  plugins: [nebari()],
+  components: {
+    CopyPage: './src/components/MyCopyPage.astro',
+  },
+});
+```
+
+`CopyPage` belongs to this theme, not to Starlight. If you override `PageTitle`,
+render the button yourself or it disappears.
+
 ## Add your own components overrides <Badge text="Advanced" variant="caution" />
 
 Starlight lets you swap individual layout components. The theme already overrides

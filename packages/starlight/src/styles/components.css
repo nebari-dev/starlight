@@ -519,6 +519,37 @@ main:has(.nbr-guide-list) .nbr-page-header {
   padding-block-end: 0;
 }
 
+/* ── Copy page button ── matches the header's icon theme toggle. */
+.nbr-copy-page {
+  flex: none;
+}
+.nbr-copy-page button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: none;
+  border-radius: var(--nbr-radius-md);
+  background-color: transparent;
+  color: var(--sl-color-gray-1);
+  font-size: 1.15rem;
+  cursor: pointer;
+  transition:
+    color var(--nbr-duration-fast) var(--nbr-ease-standard),
+    background-color var(--nbr-duration-fast) var(--nbr-ease-standard);
+}
+.nbr-copy-page button:hover {
+  color: var(--sl-color-white);
+  background-color: var(--nbr-surface-subtle);
+}
+.nbr-copy-page:not([data-state="idle"]) .nbr-copy-icon--idle,
+.nbr-copy-page:not([data-state="copied"]) .nbr-copy-icon--copied,
+.nbr-copy-page:not([data-state="failed"]) .nbr-copy-icon--failed {
+  display: none;
+}
+
 main:has(.nbr-404) > .content-panel,
 main:has(.nbr-404) > .content-panel > .sl-container {
   flex: 0 0 auto;

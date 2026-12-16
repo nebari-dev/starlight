@@ -1,0 +1,105 @@
+---
+/*
+ * "Copy page" icon button. Copies the page's Markdown source, fetched from
+ * `src` (see routes/markdown.ts). CSS shows the icon matching `data-state`; the
+ * live region says the same in words. Styles live in styles/components.css.
+ */
+import { Icon } from '@astrojs/starlight/components';
+
+interface Props {
+  /** URL of the page's Markdown source. */
+  src: string;
+}
+
+const { src } = Astro.props;
+const label = Astro.locals.t('nebari.copyPage');
+---
+
+<nebari-copy-page
+  class="nbr-copy-page print:hidden"
+  data-source={src}
+  data-state="idle"
+>
+  <button type="button" aria-label={label} title={label}>
+    {/* Starlight's icon set has no copy icon. */}
+    <svg
+      class="nbr-copy-icon--idle"
+      aria-hidden="true"
+      width="1em"
+      height="1em"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <rect x="9" y="9" width="12" height="12" rx="2"></rect>
+      <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"></path>
+    </svg>
+    <Icon name="approve-check" class="nbr-copy-icon--copied" />
+    <Icon name="warning" class="nbr-copy-icon--failed" />
+  </button>
+  <span
+    class="sr-only"
+    aria-live="polite"
+    data-copied={Astro.locals.t('nebari.copyPageCopied')}
+    data-failed={Astro.locals.t('nebari.copyPageFailed')}></span>
+</nebari-copy-page>
+
+<script>
+  const RESET_MS = 2000;
+
+  async function fetchMarkdown(url: string): Promise<string> {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`${url} returned ${response.status}`);
+    return response.text();
+  }
+
+  async function copy(url: string): Promise<void> {
+    // Safari only allows clipboard writes during the click itself, so hand it a
+    // promise instead of awaiting the fetch first.
+    if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+      const blob = fetchMarkdown(url).then(
+        (text) => new Blob([text], { type: 'text/plain' }),
+      );
+      await navigator.clipboard.write([
+        new ClipboardItem({ 'text/plain': blob }),
+      ]);
+      return;
+    }
+    await navigator.clipboard.writeText(await fetchMarkdown(url));
+  }
+
+  class NebariCopyPage extends HTMLElement {
+    #timer: number | undefined;
+
+    constructor() {
+      super();
+      this.querySelector('button')?.addEventListener('click', async () => {
+        try {
+          await copy(this.dataset.source ?? '');
+          this.#show('copied');
+        } catch (error) {
+          // No Clipboard API (insecure context), permission denied, or the
+          // source did not load.
+          console.warn('[nebari] Could not copy the page.', error);
+          this.#show('failed');
+        }
+      });
+    }
+
+    #show(state: 'copied' | 'failed') {
+      const status = this.querySelector<HTMLElement>('[aria-live]');
+      this.dataset.state = state;
+      if (status) status.textContent = status.dataset[state] ?? '';
+      clearTimeout(this.#timer);
+      this.#timer = window.setTimeout(() => {
+        this.dataset.state = 'idle';
+        if (status) status.textContent = '';
+      }, RESET_MS);
+    }
+  }
+
+  customElements.define('nebari-copy-page', NebariCopyPage);
+</script>

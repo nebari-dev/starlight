@@ -112,6 +112,8 @@ only needs `light`.
 - **Nav tabs** - optional `nav` items render as header tabs and in the mobile
   drawer. Entries can point at another site (`https://packs.nebari.dev`), which
   open in a new tab. Omit the option and the header stays stock Starlight.
+- **Copy page** - a button on every docs page that copies its Markdown source,
+  also published at `<page-path>.md`. Turn it off with `copyPage: false`.
 - **Search** - Starlight's built-in Pagefind, styled to the Docs theme, ready to
   merge additional pack indexes for portal-wide multisite search.
 

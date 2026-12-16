@@ -134,7 +134,8 @@ function loadVirtualConfig(options?: Parameters<typeof nebari>[0]): string {
     | undefined;
   if (!astroSetup) throw new Error('integration is missing astro:config:setup');
   astroSetup({
-    config: { base: '/' },
+    config: { base: '/', root: new URL('file:///site/') },
+    injectRoute() {},
     updateConfig(next: { vite: { plugins: Array<Record<string, unknown>> } }) {
       const vitePlugin = next.vite.plugins[0];
       load = vitePlugin?.load as (id: string) => string | undefined;

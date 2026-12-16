@@ -32,3 +32,19 @@ test('nav tab and footer hrefs carry the base exactly once', () => {
   expect(tabs?.[0]).toMatch(/href="\/demo-pack\/guides\//);
   expect(html).not.toMatch(/\/demo-pack\/demo-pack\//);
 });
+
+test('the copy button points at an emitted Markdown file under the base', () => {
+  const dist = join(import.meta.dir, '../dist');
+  const html = readFileSync(
+    join(dist, 'guides/deployment/build/index.html'),
+    'utf8',
+  );
+  const source = html.match(/data-source="([^"]+)"/)?.[1];
+  expect(source).toBe('/demo-pack/guides/deployment/build.md');
+  expect(readFileSync(join(dist, 'guides/deployment/build.md'), 'utf8')).toBe(
+    readFileSync(
+      join(import.meta.dir, '../src/content/docs/guides/deployment/build.mdx'),
+      'utf8',
+    ),
+  );
+});
