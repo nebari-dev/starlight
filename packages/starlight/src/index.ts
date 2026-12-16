@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type {
   ExpressiveCodeTheme,
@@ -71,43 +71,66 @@ export interface NebariThemeOptions {
    * single-image logo only needs `light`. `alt` defaults to "Nebari".
    */
   logo?: { light?: string; dark?: string; alt?: string };
+  /**
+   * Show a "Copy page" button beside each page title and publish every page's
+   * Markdown source at `<page-path>.md`. Defaults to `true`. To replace only
+   * the button, set `components.CopyPage` in the Starlight config.
+   */
+  copyPage?: boolean;
 }
 
 interface ResolvedOptions {
   logoHref: string | null;
   nav: Array<{ label: string; href: string }> | null;
   logo: { light: string; dark: string; alt: string } | null;
+  copyPage: boolean;
 }
 
-/** Astro integration that exposes the theme config to components via a virtual module. */
-function nebariConfigIntegration(resolved: ResolvedOptions): AstroIntegration {
+/** Astro integration that exposes the theme config to components via virtual modules. */
+function nebariConfigIntegration(
+  resolved: ResolvedOptions,
+  copyPageComponent: string,
+): AstroIntegration {
   // Captured in config:setup, consumed in build:done to prefix content links.
   let base = '/';
   return {
     name: '@nebari/starlight/config',
     hooks: {
-      'astro:config:setup'({ config, updateConfig }) {
+      'astro:config:setup'({ config, updateConfig, injectRoute }) {
         base = config.base;
+        if (resolved.copyPage) {
+          injectRoute({
+            pattern: '/[...path].md',
+            entrypoint: '@nebari/starlight/routes/markdown.ts',
+            prerender: true,
+          });
+        }
+        // Relative overrides resolve from the project root, as Starlight's do.
+        const copyPagePath = copyPageComponent.startsWith('.')
+          ? resolve(fileURLToPath(config.root), copyPageComponent)
+          : copyPageComponent;
+        const modules: Record<string, string> = {
+          'virtual:nebari/config': Object.entries({
+            ...resolved,
+            projectRoot: config.root.href,
+          })
+            .map(
+              ([key, value]) =>
+                `export const ${key} = ${JSON.stringify(value)};`,
+            )
+            .join('\n'),
+          'virtual:nebari/components/CopyPage': `export { default } from ${JSON.stringify(copyPagePath)};`,
+        };
         updateConfig({
           vite: {
             plugins: [
               {
                 name: '@nebari/starlight/virtual-config',
                 resolveId(id: string) {
-                  if (id === 'virtual:nebari/config')
-                    return '\0virtual:nebari/config';
-                  return undefined;
+                  return id in modules ? `\0${id}` : undefined;
                 },
                 load(id: string) {
-                  if (id === '\0virtual:nebari/config') {
-                    return Object.entries(resolved)
-                      .map(
-                        ([key, value]) =>
-                          `export const ${key} = ${JSON.stringify(value)};`,
-                      )
-                      .join('\n');
-                  }
-                  return undefined;
+                  return id.startsWith('\0') ? modules[id.slice(1)] : undefined;
                 },
               },
             ],
@@ -192,6 +215,7 @@ export function nebari(options: NebariThemeOptions = {}): StarlightPlugin {
             alt: alt ?? 'Nebari',
           }
         : null,
+    copyPage: options.copyPage ?? true,
   };
   return {
     name: '@nebari/starlight',
@@ -205,6 +229,9 @@ export function nebari(options: NebariThemeOptions = {}): StarlightPlugin {
             'nebari.updated': 'Updated',
             'nebari.readTime': '{{minutes}} min read',
             'nebari.guideTime': '{{minutes}} min',
+            'nebari.copyPage': 'Copy page as Markdown',
+            'nebari.copyPageCopied': 'Copied',
+            'nebari.copyPageFailed': 'Copy failed',
           },
         });
       },
@@ -249,7 +276,18 @@ export function nebari(options: NebariThemeOptions = {}): StarlightPlugin {
                     : config.expressiveCode,
                 ),
         });
-        addIntegration(nebariConfigIntegration(resolved));
+        // Not a Starlight component, so Starlight's schema drops it from the
+        // parsed config. Plugins see the raw config, where it is still present.
+        const { CopyPage } = (config.components ?? {}) as Record<
+          string,
+          string | undefined
+        >;
+        addIntegration(
+          nebariConfigIntegration(
+            resolved,
+            CopyPage ?? '@nebari/starlight/components/CopyPage.astro',
+          ),
+        );
       },
     },
   };

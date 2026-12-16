@@ -18,6 +18,7 @@ Options passed to `nebari(options)`:
 | ---------- | ---------------------------------------- | ---------------------- | --------------------------------------------------------------------------- |
 | `logoHref` | `string`                                 | site base (`BASE_URL`) | URL the header logo links to. Set to a portal root for multi-pack domains.  |
 | `nav`      | `{ label: string; href: string }[]`      | unset                  | Top-level header tabs. Absent, the header is byte-identical to Starlight. Absolute hrefs link off-site and open in a new tab. |
+| `copyPage` | `boolean`                                | `true`                 | Shows a Copy page button on docs pages and publishes each page's source at `<page-path>.md`. |
 
 ```ts
 interface NebariThemeOptions {
@@ -30,6 +31,11 @@ interface NebariThemeOptions {
    * new tab.
    */
   nav?: Array<{ label: string; href: string }>;
+  /**
+   * Show a "Copy page" button beside each page title and publish every page's
+   * Markdown source at `<page-path>.md`.
+   */
+  copyPage?: boolean;
 }
 ```
 
@@ -54,9 +60,13 @@ these are merged **before** your own config, so your values take precedence.
 | `Footer`         | <Badge text="Overridden" variant="note" /> | Adds the branded Nebari footer on splash pages.                 |
 | `Sidebar`        | <Badge text="Overridden" variant="note" /> | Injects the `nav` tabs into the mobile drawer.                  |
 | `ThemeSelect`    | <Badge text="Overridden" variant="note" /> | Swaps the `<select>` for the icon toggle.                       |
-| `PageTitle`      | <Badge text="Overridden" variant="note" /> | Renders breadcrumbs and the updated / read-time meta row.       |
+| `PageTitle`      | <Badge text="Overridden" variant="note" /> | Renders breadcrumbs, the Copy page button, and the updated / read-time meta row. |
 | `LastUpdated`    | <Badge text="Overridden" variant="note" /> | Suppresses the duplicate date Starlight prints in the footer.   |
 | `MarkdownContent`| <Badge text="Overridden" variant="note" /> | Wraps tables so wide grids and long cells scroll instead of wrap, and tracks the last TOC heading at the bottom of the page. |
+
+The theme also adds one component of its own, `CopyPage`, which you can replace
+the same way. See
+[Change or remove the Copy page button](/guides/customizing/#change-or-remove-the-copy-page-button).
 
 :::caution
 Setting any of the eight components above in your own `components` map replaces

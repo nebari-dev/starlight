@@ -26,6 +26,7 @@
     "src/fonts",
     "src/assets",
     "src/components",
+    "src/routes",
     "src/utils",
     "src/virtual.d.ts"
   ],
@@ -36,7 +37,8 @@
     },
     "./styles/*": "./src/styles/*",
     "./fonts/*": "./src/fonts/*",
-    "./components/*": "./src/components/*"
+    "./components/*": "./src/components/*",
+    "./routes/*": "./src/routes/*"
   },
   "scripts": {
     "build": "tsup",

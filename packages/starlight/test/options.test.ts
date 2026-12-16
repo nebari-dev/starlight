@@ -26,19 +26,32 @@ function runConfigSetup(plugin: ReturnType<typeof nebari>, config: any = {}) {
   return { updated, integration };
 }
 
-/** Resolve the virtual:nebari/config module source the integration serves. */
+/** Run the integration's setup and expose its virtual modules and routes. */
 // biome-ignore lint/suspicious/noExplicitAny: stubbed Astro hook context
-function virtualConfigSource(integration: any): string {
+function runIntegration(integration: any) {
+  const routes: Array<{ pattern: string }> = [];
   // biome-ignore lint/suspicious/noExplicitAny: captured hook outputs
   let vitePlugin: any;
   integration.hooks['astro:config:setup']({
-    config: { base: '/' },
+    config: { base: '/', root: new URL('file:///site/') },
+    injectRoute(route: { pattern: string }) {
+      routes.push(route);
+    },
     // biome-ignore lint/suspicious/noExplicitAny: captured hook outputs
     updateConfig(next: any) {
       vitePlugin = next.vite.plugins[0];
     },
   });
-  return vitePlugin.load('\0virtual:nebari/config');
+  return {
+    routes,
+    load: (id: string): string => vitePlugin.load(`\0${id}`),
+  };
+}
+
+/** Resolve the virtual:nebari/config module source the integration serves. */
+// biome-ignore lint/suspicious/noExplicitAny: stubbed Astro hook context
+function virtualConfigSource(integration: any): string {
+  return runIntegration(integration).load('virtual:nebari/config');
 }
 
 test('GitHub social link defaults to the Nebari org', () => {
@@ -101,4 +114,34 @@ test('logoHref still reaches the virtual module', () => {
   expect(virtualConfigSource(integration)).toContain(
     'export const logoHref = "https://packs.nebari.dev/";',
   );
+});
+
+test('copyPage is on by default and publishes the Markdown route', () => {
+  const { integration } = runConfigSetup(nebari());
+  const { routes, load } = runIntegration(integration);
+  expect(routes.map((route) => route.pattern)).toEqual(['/[...path].md']);
+  expect(load('virtual:nebari/config')).toContain(
+    'export const copyPage = true;',
+  );
+  expect(load('virtual:nebari/components/CopyPage')).toContain(
+    '"@nebari/starlight/components/CopyPage.astro"',
+  );
+});
+
+test('copyPage: false drops the button and the Markdown route', () => {
+  const { integration } = runConfigSetup(nebari({ copyPage: false }));
+  const { routes, load } = runIntegration(integration);
+  expect(routes).toEqual([]);
+  expect(load('virtual:nebari/config')).toContain(
+    'export const copyPage = false;',
+  );
+});
+
+test('components.CopyPage replaces the button, relative to the project root', () => {
+  const { integration } = runConfigSetup(nebari(), {
+    components: { CopyPage: './src/MyCopy.astro' },
+  });
+  expect(
+    runIntegration(integration).load('virtual:nebari/components/CopyPage'),
+  ).toBe('export { default } from "/site/src/MyCopy.astro";');
 });
