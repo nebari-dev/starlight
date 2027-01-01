@@ -43,6 +43,37 @@ test('redraws the diagram in the new theme palette', async ({ page }) => {
   await expect.poll(edgeStroke).not.toBe(before);
 });
 
+test('follows a theme switch made while diagrams are still drawing', async ({
+  page,
+}) => {
+  // Diagrams appear one at a time. Switch the theme the moment the first one
+  // is in the page, before the others are drawn.
+  const edge = '.doodle-wrap svg .flowchart-link path';
+  await page.addInitScript((selector) => {
+    const observer = new MutationObserver(() => {
+      const el = document.querySelector(selector);
+      if (!el) return;
+      observer.disconnect();
+      document.documentElement.dataset.strokeBefore =
+        getComputedStyle(el).stroke;
+      document.documentElement.setAttribute('data-theme', 'dark');
+    });
+    observer.observe(document, { childList: true, subtree: true });
+  }, edge);
+  await page.goto('/reference/diagrams/');
+  const root = page.locator('html');
+  await expect(root).toHaveAttribute('data-stroke-before', /rgb/);
+  const before = await root.getAttribute('data-stroke-before');
+  await expect
+    .poll(() =>
+      page
+        .locator(edge)
+        .first()
+        .evaluate((el) => getComputedStyle(el).stroke),
+    )
+    .not.toBe(before);
+});
+
 test('draws flowchart nodes in the hand-drawn look', async ({ page }) => {
   // The look comes from a mermaid plugin that MermaidDoodle.astro registers.
   // Without it mermaid only warns and draws plain <rect> nodes, so a diagram
