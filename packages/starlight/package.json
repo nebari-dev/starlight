@@ -57,7 +57,7 @@
   },
   "devDependencies": {
     "@astrojs/starlight": "^0.43.2",
-    "astro": "^7.3.5",
+    "astro": "^7.5.4",
     "tsup": "^9.0.0",
     "typescript": "^6.0.3"
   }
