@@ -4,8 +4,8 @@ on:
   push: { branches: [main] }
   pull_request:
 
-# Dependabot only edits package.json (it has no bun.lock support), so on
-# Dependabot PRs we regenerate bun.lock and push it back to the branch.
+# Dependabot's bun updates include bun.lock. If one ever leaves it stale, we
+# regenerate it on the Dependabot PR and push it back to the branch.
 permissions: { contents: write }
 
 jobs:
@@ -36,8 +36,8 @@ jobs:
           IS_DEPENDABOT: ${{ startsWith(github.head_ref, 'dependabot/') }}
         run: |
           if [ "$IS_DEPENDABOT" = "true" ]; then
-            # Dependabot bumps package.json but leaves bun.lock stale, so a
-            # frozen install would fail. Regenerate the lockfile instead.
+            # A frozen install would fail if Dependabot left bun.lock stale,
+            # so regenerate the lockfile if it needs it.
             echo "Dependabot PR: regenerating bun.lock to match package.json"
             bun install
           else
