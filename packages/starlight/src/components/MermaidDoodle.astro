@@ -18,7 +18,7 @@
 ---
 
 <script>
-  import { createRenderer, DEFAULT_SELECTOR } from 'mermaid-doodle';
+  import { createRenderer, DEFAULT_SELECTOR, watchTheme } from 'mermaid-doodle';
   import 'mermaid-doodle/styles.css';
 
   const renderer = createRenderer({ mermaidConfig: { layout: 'dagre' } });
@@ -41,7 +41,10 @@
   };
 
   await prepare();
-  renderer.mount();
+  // Not renderer.mount(): it starts watching the theme only after every diagram
+  // is drawn, so a switch made while the page is still drawing would be lost.
+  watchTheme(() => renderer.render());
+  renderer.render();
   document.addEventListener('astro:page-load', async () => {
     await prepare();
     renderer.render();
