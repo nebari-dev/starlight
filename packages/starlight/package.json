@@ -47,6 +47,7 @@
     "prepublishOnly": "bun run build"
   },
   "dependencies": {
+    "@mermaid-js/plugin-hand-drawn": "^13.0.0",
     "mermaid": "^13.0.0",
     "mermaid-doodle": "0.1.3"
   },

@@ -1,23 +1,49 @@
 ---
 /**
- * Mounts mermaid-doodle on every page. The renderer looks for a diagram
- * before it does anything else, so pages with no mermaid fence never pay
- * for resolving mermaid.
+ * Mounts mermaid-doodle on every page. Mermaid is only loaded on a page that
+ * has a diagram, so pages with no mermaid fence never pay for it.
  *
  * Expressive Code renders the fence as a <pre data-language="mermaid">, which
  * mermaid-doodle picks up on its own. Colours come from the --doodle-*
  * properties in theme.css. The one setting passed through is the layout:
  * mermaid 12 made ELK the default, which lays flowcharts out as a single wide
  * row that shrinks to illegible text in the content column, so dagre (the
- * mermaid 11 default) is pinned.
+ * mermaid 11 default) is pinned. Mermaid 13 still accepts the name and maps
+ * it to its built-in layered engine.
+ *
+ * Mermaid 13 moved the hand-drawn look into a plugin. mermaid-doodle still
+ * asks for the look but does not register the plugin, so that happens here,
+ * on the same mermaid instance the renderer resolves.
  */
 ---
 
 <script>
-  import { createRenderer } from 'mermaid-doodle';
+  import { createRenderer, DEFAULT_SELECTOR } from 'mermaid-doodle';
   import 'mermaid-doodle/styles.css';
 
   const renderer = createRenderer({ mermaidConfig: { layout: 'dagre' } });
+
+  let handDrawnReady: Promise<void> | undefined;
+  const registerHandDrawn = async () => {
+    const [{ default: mermaid }, { handDrawn }] = await Promise.all([
+      import('mermaid'),
+      import('@mermaid-js/plugin-hand-drawn'),
+    ]);
+    await mermaid.registerPlugins([handDrawn]);
+  };
+  const prepare = async () => {
+    if (!document.querySelector(DEFAULT_SELECTOR)) return;
+    // Without the plugin the diagrams still draw, only with plain outlines.
+    handDrawnReady ??= registerHandDrawn().catch((error) =>
+      console.warn('[nebari] hand-drawn diagram look unavailable', error),
+    );
+    await handDrawnReady;
+  };
+
+  await prepare();
   renderer.mount();
-  document.addEventListener('astro:page-load', () => renderer.render());
+  document.addEventListener('astro:page-load', async () => {
+    await prepare();
+    renderer.render();
+  });
 </script>
