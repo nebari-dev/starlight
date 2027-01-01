@@ -33,7 +33,7 @@ test('redraws the diagram in the new theme palette', async ({ page }) => {
   await expect(diagram.locator('svg')).toBeVisible();
   const edgeStroke = () =>
     diagram
-      .locator('svg path.flowchart-link')
+      .locator('svg .flowchart-link path')
       .first()
       .evaluate((el) => getComputedStyle(el).stroke);
   const before = await edgeStroke();
@@ -41,6 +41,16 @@ test('redraws the diagram in the new theme palette', async ({ page }) => {
     document.documentElement.setAttribute('data-theme', 'dark'),
   );
   await expect.poll(edgeStroke).not.toBe(before);
+});
+
+test('draws flowchart nodes in the hand-drawn look', async ({ page }) => {
+  // The look comes from a mermaid plugin that MermaidDoodle.astro registers.
+  // Without it mermaid only warns and draws plain <rect> nodes, so a diagram
+  // that still renders does not prove the look survived.
+  await page.goto('/reference/diagrams/');
+  const svg = flowchartDiagram(page).locator('svg');
+  await expect(svg.locator('.node path').first()).toBeVisible();
+  await expect(svg.locator('.node > rect')).toHaveCount(0);
 });
 
 test('maps the diagram accent to the site primary token', async ({ page }) => {
